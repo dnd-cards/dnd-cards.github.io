@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "print_profile": "synthetic",
+  "trim_mm": [
+    63,
+    88
+  ],
+  "bleed_mm": {
+    "left": 0,
+    "top": 0,
+    "right": 0,
+    "bottom": 0
+  },
+  "categories": [
+    {
+      "id": "classes",
+      "name": "Classes",
+      "status": "available",
+      "card_count": 0
+    },
+    {
+      "id": "backgrounds",
+      "name": "Backgrounds",
+      "status": "available",
+      "card_count": 0
+    },
+    {
+      "id": "species",
+      "name": "Species",
+      "status": "available",
+      "card_count": 0
+    },
+    {
+      "id": "feats",
+      "name": "Feats",
+      "status": "available",
+      "card_count": 0
+    },
+    {
+      "id": "equipment",
+      "name": "Equipment",
+      "status": "coming-soon",
+      "card_count": 0
+    },
+    {
+      "id": "spells",
+      "name": "Spells",
+      "status": "available",
+      "card_count": 1
+    },
+    {
+      "id": "magic-items",
+      "name": "Magic Items",
+      "status": "coming-soon",
+      "card_count": 0
+    },
+    {
+      "id": "conditions",
+      "name": "Conditions",
+      "status": "available",
+      "card_count": 0
+    },
+    {
+      "id": "monsters",
+      "name": "Monsters",
+      "status": "coming-soon",
+      "card_count": 0
+    }
+  ],
+  "default_back_id": "default",
+  "card_backs": [
+    {
+      "id": "default",
+      "name": "Synthetic back",
+      "print_profile": "synthetic",
+      "trim_mm": [
+        63,
+        88
+      ],
+      "bleed_mm": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "assets": {
+        "print": "card-backs/default/print.pdf",
+        "preview": "card-backs/default/preview.webp"
+      }
+    }
+  ],
+  "cards": [
+    {
+      "id": "fixture-001",
+      "name": "Synthetic card",
+      "print_profile": "synthetic",
+      "trim_mm": [
+        63,
+        88
+      ],
+      "bleed_mm": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "assets": {
+        "print": "spells/samples/fixture-001/print.pdf",
+        "preview": "spells/samples/fixture-001/preview.webp"
+      },
+      "category": "spells",
+      "groups": [
+        "samples"
+      ],
+      "default_back_id": "default",
+      "alternate_back_ids": []
+    }
+  ]
+}

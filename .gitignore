@@ -145,6 +145,18 @@ vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
 
+# Private card exports and Illustrator files
+/public/
+/catalogue.json
+/card-backs/
+/spells/
+/local-assets/
+*.ai
+*.pdf
+*.webp
+!/fixtures/synthetic/**/print.pdf
+!/fixtures/synthetic/**/preview.webp
+
 # Astro generated types
 .astro/
 
