@@ -1,6 +1,6 @@
 import { Fragment, useRef, useState, type PointerEvent } from "react"
 
-import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Pagination, PaginationButton, PaginationContent, PaginationEllipsis,
   PaginationItem, PaginationNext, PaginationPrevious,
@@ -11,7 +11,7 @@ import { useCatalogue } from "@/features/catalogue/use-catalogue"
 const cardsPerPage = 50
 const maxCardTilt = 7
 
-function tiltCard({ currentTarget, clientX, clientY, pointerType }: PointerEvent<HTMLButtonElement>) {
+function tiltCard({ currentTarget, clientX, clientY, pointerType }: PointerEvent<HTMLLIElement>) {
   if (pointerType !== "mouse") return
 
   const { left, top, width, height } = currentTarget.getBoundingClientRect()
@@ -23,7 +23,7 @@ function tiltCard({ currentTarget, clientX, clientY, pointerType }: PointerEvent
   currentTarget.toggleAttribute("data-tilting", true)
 }
 
-function resetCardTilt({ currentTarget }: PointerEvent<HTMLButtonElement>) {
+function resetCardTilt({ currentTarget }: PointerEvent<HTMLLIElement>) {
   currentTarget.style.removeProperty("--card-tilt-x")
   currentTarget.style.removeProperty("--card-tilt-y")
   currentTarget.removeAttribute("data-tilting")
@@ -40,11 +40,21 @@ function pageNumbers(current: number, total: number) {
 export function SpellGallery() {
   const state = useCatalogue()
   const [page, setPage] = useState(1)
+  const [selectedCards, setSelectedCards] = useState<ReadonlySet<string>>(() => new Set())
   const gallery = useRef<HTMLElement>(null)
   const spells = state.status === "ready" ? state.catalogue.cards.filter((card) => card.category === "spells") : []
   const totalPages = Math.ceil(spells.length / cardsPerPage)
   const currentPage = Math.min(page, Math.max(totalPages, 1))
   const start = (currentPage - 1) * cardsPerPage
+
+  function setCardSelected(id: string, selected: boolean) {
+    setSelectedCards((current) => {
+      const next = new Set(current)
+      if (selected) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  }
 
   function goToPage(nextPage: number) {
     if (nextPage === currentPage || nextPage < 1 || nextPage > totalPages) return
@@ -63,15 +73,18 @@ export function SpellGallery() {
         <>
           <ul className="spells-grid" aria-label="Spell card previews">
             {spells.slice(start, start + cardsPerPage).map((card) => (
-              <li key={card.id}>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  aria-disabled="true"
-                  className="spells-tile block h-auto w-full rounded-[6px] p-0 hover:bg-transparent"
-                  onPointerMove={tiltCard}
-                  onPointerLeave={resetCardTilt}
-                  onPointerCancel={resetCardTilt}
+              <li
+                key={card.id}
+                className="spells-card"
+                onPointerMove={tiltCard}
+                onPointerLeave={resetCardTilt}
+                onPointerCancel={resetCardTilt}
+              >
+                <Checkbox
+                  aria-label={`${card.name} spell card`}
+                  className="spells-tile relative block w-full rounded-[6px]"
+                  checked={selectedCards.has(card.id)}
+                  onCheckedChange={(checked) => setCardSelected(card.id, checked === true)}
                 >
                   <img
                     src={cardAssetUrl(card.assets.preview, state.assetBase)}
@@ -81,7 +94,7 @@ export function SpellGallery() {
                     loading="lazy"
                     draggable={false}
                   />
-                </Button>
+                </Checkbox>
               </li>
             ))}
           </ul>
