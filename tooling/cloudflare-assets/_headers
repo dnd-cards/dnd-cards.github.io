@@ -1,0 +1,6 @@
+/*
+  Access-Control-Allow-Origin: https://dnd-cards.github.io
+  X-Content-Type-Options: nosniff
+
+/catalogue.json
+  Cache-Control: public, max-age=60

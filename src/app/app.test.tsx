@@ -1,29 +1,40 @@
+import { readFileSync } from "node:fs"
 import { renderToStaticMarkup } from "react-dom/server"
-import { MemoryRouter } from "react-router"
-import { expect, it } from "vitest"
+import { expect, it, vi } from "vitest"
+
+import { parseCatalogue } from "@/features/catalogue/catalogue"
+import { useCatalogue } from "@/features/catalogue/use-catalogue"
 
 import { App } from "./app"
 
-function renderRoute(path: string) {
-  return renderToStaticMarkup(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
-}
+vi.mock("@/features/catalogue/use-catalogue")
 
-it("keeps V1 category navigation in order with Print Builder separate", () => {
-  const html = renderRoute("/")
-  const categoryNav = html.split('<nav aria-label="Card categories">')[1].split("</nav>")[0]
-  const categoryLabels = Array.from(categoryNav.matchAll(/<a [^>]+>([^<]+)/g), ([, label]) => label)
-  expect(categoryLabels).toEqual([
-    "Classes", "Backgrounds", "Species", "Feats", "Equipment", "Spells", "Magic Items", "Conditions", "Monsters",
+it("renders the dark Spells frontend and keeps the category navigation in order", () => {
+  vi.mocked(useCatalogue).mockReturnValue({ status: "unconfigured" })
+  const html = renderToStaticMarkup(<App />)
+  const categoryNav = html.match(/<nav[^>]*aria-label="Card categories"[^>]*>(.*?)<\/nav>/)?.[1] ?? ""
+  const labels = Array.from(categoryNav.matchAll(/<span class="min-w-0 flex-1 truncate">([^<]+)/g), ([, label]) => label)
+
+  expect(labels).toEqual([
+    "Classes", "Backgrounds", "Species", "Feats", "Equipment", "Spells", "Magic items", "Conditions", "Monsters",
   ])
-  expect(categoryNav.match(/\(Coming soon\)/g)).toHaveLength(3)
-  expect(html).toContain('<nav aria-label="Print tools">')
-  expect(html).toContain('href="/print-builder"')
-  expect(html).toContain("<h1>Overview</h1>")
+  expect(categoryNav.match(/>Coming soon<\//g)).toHaveLength(3)
+  expect(html).toContain('class="spells-preview"')
+  expect(html).toContain('id="spells-heading"')
+  expect(html).toContain('aria-label="Filters"')
 })
 
-it("renders category, planned category, Print Builder and unknown routes", () => {
-  expect(renderRoute("/spells")).toContain("<h1>Spells</h1>")
-  expect(renderRoute("/magic-items")).toContain("<h1>Magic Items</h1><p>Coming soon</p>")
-  expect(renderRoute("/print-builder")).toContain("<h1>Print Builder</h1>")
-  expect(renderRoute("/unknown")).toContain("<h1>Page unavailable</h1>")
+it("renders hosted card previews without exposing print controls", () => {
+  const fixture = readFileSync(new URL("../../fixtures/synthetic/catalogue.json", import.meta.url), "utf8")
+  vi.mocked(useCatalogue).mockReturnValue({
+    status: "ready",
+    catalogue: parseCatalogue(JSON.parse(fixture)),
+    assetBase: new URL("https://assets.example.test/"),
+  })
+
+  const html = renderToStaticMarkup(<App />)
+  expect(html).toContain('aria-label="Spell card previews"')
+  expect(html).toContain('src="https://assets.example.test/spells/samples/fixture-001/preview.webp"')
+  expect(html).not.toContain("print.pdf")
+  expect(html).not.toContain("Print Builder")
 })

@@ -1,14 +1,12 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
-import { HashRouter } from "react-router"
 
 import { App } from "@/app/app"
 import "@/styles/index.css"
+import "@/features/spells/spells-preview.css"
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <HashRouter>
-      <App />
-    </HashRouter>
+    <App />
   </StrictMode>,
 )
