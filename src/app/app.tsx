@@ -1,5 +1,5 @@
-import { useState, useSyncExternalStore } from "react"
-import { PanelLeft, Search } from "lucide-react"
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
+import { PanelLeft, Search, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
@@ -18,7 +18,23 @@ function subscribeToViewport(onChange: () => void) {
 export function App() {
   const isNarrow = useSyncExternalStore(subscribeToViewport, () => window.matchMedia(narrowScreenQuery).matches, () => false)
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
+  const searchTrigger = useRef<HTMLButtonElement>(null)
+  const restoreSearchFocus = useRef(false)
   const showDesktopSidebar = !isNarrow && sidebarOpen
+  const showMobileSearch = isNarrow && mobileSearchOpen
+
+  useLayoutEffect(() => {
+    if (!showMobileSearch && restoreSearchFocus.current) {
+      searchTrigger.current?.focus()
+      restoreSearchFocus.current = false
+    }
+  }, [showMobileSearch])
+
+  function closeMobileSearch() {
+    restoreSearchFocus.current = true
+    setMobileSearchOpen(false)
+  }
 
   return (
     <div className="spells-preview" data-sidebar-open={showDesktopSidebar}>
@@ -30,7 +46,8 @@ export function App() {
 
       <div className="spells-content">
         <header className="spells-toolbar">
-          {isNarrow ? <MobileSidebarToggle /> : (
+          {isNarrow && !showMobileSearch && <MobileSidebarToggle />}
+          {!isNarrow && (
             <Button
               type="button"
               variant="ghost"
@@ -44,14 +61,55 @@ export function App() {
               <PanelLeft aria-hidden="true" />
             </Button>
           )}
-          <h1 id="spells-heading" className="text-xl/7 font-semibold">Spells</h1>
-          <InputGroup className="spells-search h-8 rounded-[10px] shadow-none">
-            <InputGroupInput type="text" placeholder="Type to search..." aria-label="Search cards" className="px-2.5" readOnly />
-            <InputGroupAddon className="pr-2.5 text-primary" aria-hidden="true">
-              <Search />
-            </InputGroupAddon>
-          </InputGroup>
-          <SpellFilters />
+          <h1 id="spells-heading" className={showMobileSearch ? "sr-only" : "text-xl/7 font-semibold"}>Spells</h1>
+          {isNarrow && !showMobileSearch && (
+            <Button
+              ref={searchTrigger}
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Open search"
+              className="spells-chrome-button size-8 text-primary"
+              onClick={() => setMobileSearchOpen(true)}
+            >
+              <Search aria-hidden="true" />
+            </Button>
+          )}
+          {showMobileSearch && (
+            <InputGroup
+              className="spells-search col-span-full h-auto rounded-[10px] shadow-none"
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+                  event.preventDefault()
+                  closeMobileSearch()
+                }
+              }}
+            >
+              <InputGroupAddon data-align="inline-start" className="order-first pl-2.5 pr-0 text-primary" aria-hidden="true">
+                <Search />
+              </InputGroupAddon>
+              <InputGroupInput type="text" inputMode="search" placeholder="Type to search..." aria-label="Search cards" className="px-2 text-base" autoFocus />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Close search"
+                className="spells-chrome-button mr-0.5 shrink-0 text-primary"
+                onClick={closeMobileSearch}
+              >
+                <X aria-hidden="true" />
+              </Button>
+            </InputGroup>
+          )}
+          {!isNarrow && (
+            <InputGroup className="spells-search h-8 rounded-[10px] shadow-none">
+              <InputGroupInput type="text" placeholder="Type to search..." aria-label="Search cards" className="px-2.5" readOnly />
+              <InputGroupAddon className="pr-2.5 text-primary" aria-hidden="true">
+                <Search />
+              </InputGroupAddon>
+            </InputGroup>
+          )}
+          <div hidden={showMobileSearch}><SpellFilters /></div>
         </header>
 
         <SpellGallery />

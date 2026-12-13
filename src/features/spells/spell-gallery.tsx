@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from "react"
+import { Fragment, useRef, useState, type PointerEvent } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -9,6 +9,25 @@ import { cardAssetUrl } from "@/features/catalogue/asset-urls"
 import { useCatalogue } from "@/features/catalogue/use-catalogue"
 
 const cardsPerPage = 50
+const maxCardTilt = 7
+
+function tiltCard({ currentTarget, clientX, clientY, pointerType }: PointerEvent<HTMLButtonElement>) {
+  if (pointerType !== "mouse") return
+
+  const { left, top, width, height } = currentTarget.getBoundingClientRect()
+  const horizontal = Math.min(1, Math.max(-1, 2 * (clientX - left) / width - 1))
+  const vertical = Math.min(1, Math.max(-1, 2 * (clientY - top) / height - 1))
+
+  currentTarget.style.setProperty("--card-tilt-x", `${vertical * maxCardTilt}deg`)
+  currentTarget.style.setProperty("--card-tilt-y", `${-horizontal * maxCardTilt}deg`)
+  currentTarget.toggleAttribute("data-tilting", true)
+}
+
+function resetCardTilt({ currentTarget }: PointerEvent<HTMLButtonElement>) {
+  currentTarget.style.removeProperty("--card-tilt-x")
+  currentTarget.style.removeProperty("--card-tilt-y")
+  currentTarget.removeAttribute("data-tilting")
+}
 
 function pageNumbers(current: number, total: number) {
   if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1)
@@ -45,7 +64,15 @@ export function SpellGallery() {
           <ul className="spells-grid" aria-label="Spell card previews">
             {spells.slice(start, start + cardsPerPage).map((card) => (
               <li key={card.id}>
-                <Button type="button" variant="ghost" aria-disabled="true" className="spells-tile block h-auto w-full rounded-[6px] p-0">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  aria-disabled="true"
+                  className="spells-tile block h-auto w-full rounded-[6px] p-0 hover:bg-transparent"
+                  onPointerMove={tiltCard}
+                  onPointerLeave={resetCardTilt}
+                  onPointerCancel={resetCardTilt}
+                >
                   <img
                     src={cardAssetUrl(card.assets.preview, state.assetBase)}
                     alt={`${card.name} spell card`}

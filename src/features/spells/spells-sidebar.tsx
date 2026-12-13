@@ -25,7 +25,7 @@ export function SidebarNavigation({ dismissible = false }: { dismissible?: boole
   return (
     <>
       <SidebarHeader className="h-[68px] shrink-0 flex-row items-start justify-between">
-        <Button type="button" variant="ghost" aria-disabled="true" tabIndex={dismissible ? -1 : undefined} className="spells-chrome-button h-auto min-w-0 flex-1 justify-start p-2">
+        <Button type="button" variant="ghost" aria-disabled="true" tabIndex={dismissible ? -1 : undefined} className="spells-chrome-button spells-sidebar-brand h-auto min-w-0 flex-1 justify-start p-2">
           <span className="flex size-8 items-center justify-center rounded-[10px] bg-primary text-primary-foreground">
             <GalleryVerticalEnd className="size-4" aria-hidden="true" />
           </span>
@@ -33,7 +33,7 @@ export function SidebarNavigation({ dismissible = false }: { dismissible?: boole
         </Button>
         {dismissible && (
           <SheetClose asChild>
-            <Button type="button" variant="ghost" size="icon" aria-label="Close navigation" className="spells-chrome-button mt-2 size-8 text-primary">
+            <Button type="button" variant="ghost" size="icon" aria-label="Close navigation" className="spells-chrome-button spells-drawer-close mt-2 size-8 text-primary">
               <X aria-hidden="true" />
             </Button>
           </SheetClose>

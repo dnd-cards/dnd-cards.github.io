@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useState } from "react"
 import { SlidersHorizontal, X } from "lucide-react"
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
@@ -15,13 +15,10 @@ type OptionProps = {
 }
 
 function FilterOption({ label, value, selection, onChange }: OptionProps & { label: string; value: string }) {
-  const id = useId()
-
   return (
-    <div className="spells-filter-option">
-      <Checkbox id={id} checked={selection.has(value)} onCheckedChange={(checked) => onChange(value, checked === true)} />
-      <label htmlFor={id}>{label}</label>
-    </div>
+    <Checkbox className="spells-filter-option w-full" checked={selection.has(value)} onCheckedChange={(checked) => onChange(value, checked === true)}>
+      {label}
+    </Checkbox>
   )
 }
 
@@ -81,7 +78,7 @@ export function SpellFilters() {
           <SheetTitle className="text-xl/7">Filters</SheetTitle>
           <SheetDescription className="sr-only">Choose which spell filters to preview.</SheetDescription>
           <SheetClose asChild>
-            <Button type="button" variant="ghost" size="icon" className="spells-chrome-button size-8 text-primary" aria-label="Close filters">
+            <Button type="button" variant="ghost" size="icon" className="spells-chrome-button spells-drawer-close size-8 text-primary" aria-label="Close filters">
               <X aria-hidden="true" />
             </Button>
           </SheetClose>
