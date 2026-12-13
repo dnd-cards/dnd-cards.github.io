@@ -18,7 +18,9 @@ it("renders the dark Spells frontend and keeps the category navigation in order"
   expect(labels).toEqual([
     "Classes", "Backgrounds", "Species", "Feats", "Equipment", "Spells", "Magic items", "Conditions", "Monsters",
   ])
-  expect(categoryNav.match(/>Coming soon<\//g)).toHaveLength(3)
+  expect(categoryNav).toMatch(/>Equipment<\/span><span[^>]*>Coming soon<\/span>/)
+  expect(categoryNav).toMatch(/>Magic items<\/span><span[^>]*>Not coming soon<\/span>/)
+  expect(categoryNav).toMatch(/>Monsters<\/span><span[^>]*>Not coming soon<\/span>/)
   expect(html).toContain('class="spells-preview"')
   expect(html).toContain('id="spells-heading"')
   expect(html).toContain('aria-label="Filters"')

@@ -7,9 +7,17 @@ import {
 } from "@/components/ui/pagination"
 import { cardAssetUrl } from "@/features/catalogue/asset-urls"
 import { useCatalogue } from "@/features/catalogue/use-catalogue"
+import { SpellSelectionTray } from "./spell-selection-tray"
 
 const cardsPerPage = 50
 const maxCardTilt = 7
+
+type Selection = {
+  cards: ReadonlySet<string>
+  rearSide: "left" | "right"
+}
+
+const emptySelection: Selection = { cards: new Set(), rearSide: "right" }
 
 function tiltCard({ currentTarget, clientX, clientY, pointerType }: PointerEvent<HTMLLIElement>) {
   if (pointerType !== "mouse") return
@@ -37,22 +45,36 @@ function pageNumbers(current: number, total: number) {
     .sort((a, b) => a - b)
 }
 
-export function SpellGallery() {
+export function SpellGallery({ onSendToDeck }: { onSendToDeck: (cardIds: ReadonlySet<string>) => void }) {
   const state = useCatalogue()
   const [page, setPage] = useState(1)
-  const [selectedCards, setSelectedCards] = useState<ReadonlySet<string>>(() => new Set())
+  const [{ cards: selectedCards, rearSide }, setSelection] = useState(emptySelection)
   const gallery = useRef<HTMLElement>(null)
   const spells = state.status === "ready" ? state.catalogue.cards.filter((card) => card.category === "spells") : []
   const totalPages = Math.ceil(spells.length / cardsPerPage)
   const currentPage = Math.min(page, Math.max(totalPages, 1))
   const start = (currentPage - 1) * cardsPerPage
+  const recentCards = state.status === "ready" ? [...selectedCards].slice(-3).reverse().flatMap((id) => {
+    const card = spells.find((spell) => spell.id === id)
+    return card ? [{ id, preview: cardAssetUrl(card.assets.preview, state.assetBase) }] : []
+  }) : []
 
   function setCardSelected(id: string, selected: boolean) {
-    setSelectedCards((current) => {
-      const next = new Set(current)
-      if (selected) next.add(id)
-      else next.delete(id)
-      return next
+    setSelection((current) => {
+      if (current.cards.has(id) === selected) return current
+
+      const cards = new Set(current.cards)
+      const oppositeSide = current.rearSide === "left" ? "right" : "left"
+      if (selected) {
+        cards.add(id)
+        return { cards, rearSide: current.cards.size === 0 ? emptySelection.rearSide : oppositeSide }
+      }
+
+      cards.delete(id)
+      if (cards.size === 0) return emptySelection
+
+      const removesFrontCard = [...current.cards].at(-1) === id
+      return { cards, rearSide: removesFrontCard ? oppositeSide : current.rearSide }
     })
   }
 
@@ -64,8 +86,19 @@ export function SpellGallery() {
     gallery.current?.focus({ preventScroll: true })
   }
 
+  function clearSelection() {
+    gallery.current?.focus({ preventScroll: true })
+    setSelection(emptySelection)
+  }
+
   return (
-    <main ref={gallery} className="spells-gallery focus:outline-none" aria-labelledby="spells-heading" tabIndex={-1}>
+    <main
+      ref={gallery}
+      className="spells-gallery focus:outline-none"
+      aria-labelledby="spells-heading"
+      data-has-selection={recentCards.length > 0}
+      tabIndex={-1}
+    >
       {state.status === "loading" && <p role="status">Loading spell cards…</p>}
       {state.status === "error" && <p role="alert">The spell catalogue could not be loaded.</p>}
       {state.status === "unconfigured" && <p>Card catalogue unavailable.</p>}
@@ -125,6 +158,16 @@ export function SpellGallery() {
           )}
         </>
       ))}
+      <SpellSelectionTray
+        cards={recentCards}
+        count={selectedCards.size}
+        rearSide={rearSide}
+        onClear={clearSelection}
+        onSendToDeck={() => {
+          onSendToDeck(selectedCards)
+          clearSelection()
+        }}
+      />
     </main>
   )
 }

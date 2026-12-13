@@ -53,7 +53,11 @@ export function SidebarNavigation({ dismissible = false }: { dismissible?: boole
                 >
                   <Icon aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate">{category.id === "magic-items" ? "Magic items" : category.name}</span>
-                  {category.status === "coming-soon" && <Badge className="spells-coming-soon">Coming soon</Badge>}
+                  {category.status === "coming-soon" && (
+                    <Badge className="spells-coming-soon">
+                      {category.id === "magic-items" || category.id === "monsters" ? "Not coming soon" : "Coming soon"}
+                    </Badge>
+                  )}
                 </SidebarMenuButton>
               </SidebarMenuItem>
             )
