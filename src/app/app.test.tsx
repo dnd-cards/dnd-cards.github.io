@@ -3,7 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { expect, it, vi } from "vitest"
 
 import { parseCatalogue } from "@/features/catalogue/catalogue"
+import { categories } from "@/features/catalogue/categories"
 import { useCatalogue } from "@/features/catalogue/use-catalogue"
+import { CardGallery } from "@/features/spells/spell-gallery"
 
 import { App } from "./app"
 
@@ -39,4 +41,21 @@ it("renders hosted card previews without exposing print controls", () => {
   expect(html).toContain('src="https://assets.example.test/spells/samples/fixture-001/preview.webp"')
   expect(html).not.toContain("print.pdf")
   expect(html).not.toContain("Print Builder")
+})
+
+it("enables categories with published cards and displays only the selected category", () => {
+  const fixture = readFileSync(new URL("../../fixtures/synthetic/catalogue.json", import.meta.url), "utf8")
+  const catalogue = parseCatalogue(JSON.parse(fixture))
+  catalogue.cards.push({ ...catalogue.cards[0], id: "background-1", category: "backgrounds", name: "Synthetic background" })
+  const state = { status: "ready", catalogue, assetBase: new URL("https://assets.example.test/") } as const
+  vi.mocked(useCatalogue).mockReturnValue(state)
+
+  const html = renderToStaticMarkup(<App />)
+  expect(html).toMatch(/<button(?![^>]* disabled)[^>]*><svg[^>]*>.*?<\/svg><span[^>]*>Backgrounds<\/span>/)
+  expect(html).toMatch(/<button[^>]* disabled[^>]*><svg[^>]*>.*?<\/svg><span[^>]*>Equipment<\/span>/)
+
+  const backgroundCategory = categories.find(({ id }) => id === "backgrounds")!
+  const gallery = renderToStaticMarkup(<CardGallery category={backgroundCategory} state={state} onSendToDeck={() => {}} />)
+  expect(gallery).toContain('aria-label="Synthetic background card"')
+  expect(gallery).not.toContain("Synthetic card spell card")
 })

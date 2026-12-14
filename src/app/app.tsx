@@ -3,10 +3,11 @@ import { PanelLeft, Search, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
+import { categories, type Category } from "@/features/catalogue/categories"
 import { useCatalogue } from "@/features/catalogue/use-catalogue"
 import { DeckPanel } from "@/features/deck/deck-panel"
 import { SpellFilters } from "@/features/spells/spell-filters"
-import { SpellGallery } from "@/features/spells/spell-gallery"
+import { CardGallery } from "@/features/spells/spell-gallery"
 import { MobileSidebarToggle, SidebarNavigation } from "@/features/spells/spells-sidebar"
 
 const narrowScreenQuery = "(width < 768px)"
@@ -22,11 +23,18 @@ export function App() {
   const isNarrow = useSyncExternalStore(subscribeToViewport, () => window.matchMedia(narrowScreenQuery).matches, () => false)
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
+  const [categoryId, setCategoryId] = useState<Category["id"]>("spells")
   const [deckDraft, setDeckDraft] = useState<ReadonlySet<string>>(() => new Set())
   const searchTrigger = useRef<HTMLButtonElement>(null)
   const restoreSearchFocus = useRef(false)
   const showDesktopSidebar = !isNarrow && sidebarOpen
   const showMobileSearch = isNarrow && mobileSearchOpen
+  const category = categories.find(({ id }) => id === categoryId)!
+  const browsableCategories = new Set<Category["id"]>(["spells"])
+  if (catalogue.status === "ready") {
+    for (const card of catalogue.catalogue.cards) browsableCategories.add(card.category)
+  }
+  const navigation = { categoryId, browsableCategories, onSelect: setCategoryId }
 
   useLayoutEffect(() => {
     if (!showMobileSearch && restoreSearchFocus.current) {
@@ -44,13 +52,13 @@ export function App() {
     <div className="spells-preview" data-sidebar-open={showDesktopSidebar}>
       <aside className="spells-sidebar-rail" id="spells-sidebar" inert={!showDesktopSidebar}>
         <div className="spells-sidebar spells-sidebar-desktop">
-          <SidebarNavigation />
+          <SidebarNavigation {...navigation} />
         </div>
       </aside>
 
       <div className="spells-content">
         <header className="spells-toolbar">
-          {isNarrow && !showMobileSearch && <MobileSidebarToggle />}
+          {isNarrow && !showMobileSearch && <MobileSidebarToggle {...navigation} />}
           {!isNarrow && (
             <Button
               type="button"
@@ -65,7 +73,7 @@ export function App() {
               <PanelLeft aria-hidden="true" />
             </Button>
           )}
-          <h1 id="spells-heading" className={showMobileSearch ? "sr-only" : "text-xl/7 font-semibold"}>Spells</h1>
+          <h1 id="spells-heading" className={showMobileSearch ? "sr-only" : "text-xl/7 font-semibold"}>{category.name}</h1>
           {isNarrow && !showMobileSearch && (
             <Button
               ref={searchTrigger}
@@ -113,7 +121,7 @@ export function App() {
               </InputGroupAddon>
             </InputGroup>
           )}
-          <div hidden={showMobileSearch}><SpellFilters /></div>
+          <div hidden={showMobileSearch}>{categoryId === "spells" && <SpellFilters />}</div>
           <DeckPanel
             catalogue={catalogue}
             draft={deckDraft}
@@ -127,7 +135,7 @@ export function App() {
           />
         </header>
 
-        <SpellGallery state={catalogue} onSendToDeck={(cardIds) => setDeckDraft((current) => new Set([...current, ...cardIds]))} />
+        <CardGallery state={catalogue} category={category} onSendToDeck={(cardIds) => setDeckDraft((current) => new Set([...current, ...cardIds]))} />
       </div>
     </div>
   )

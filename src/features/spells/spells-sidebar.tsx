@@ -21,7 +21,15 @@ const categoryIcons = {
   monsters: Skull,
 } satisfies Record<Category["id"], typeof Swords>
 
-export function SidebarNavigation({ dismissible = false }: { dismissible?: boolean }) {
+type NavigationProps = {
+  categoryId: Category["id"]
+  browsableCategories: ReadonlySet<Category["id"]>
+  onSelect: (id: Category["id"]) => void
+}
+
+export function SidebarNavigation({
+  categoryId, browsableCategories, onSelect, dismissible = false,
+}: NavigationProps & { dismissible?: boolean }) {
   return (
     <>
       <SidebarHeader className="h-[68px] shrink-0 flex-row items-start justify-between">
@@ -43,22 +51,26 @@ export function SidebarNavigation({ dismissible = false }: { dismissible?: boole
         <SidebarMenu>
           {categories.map((category) => {
             const Icon = categoryIcons[category.id]
+            const enabled = category.status === "available" && browsableCategories.has(category.id)
+            const button = (
+              <SidebarMenuButton
+                className="spells-category"
+                isActive={category.id === categoryId}
+                disabled={!enabled}
+                onClick={() => onSelect(category.id)}
+              >
+                <Icon aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">{category.id === "magic-items" ? "Magic items" : category.name}</span>
+                {category.status === "coming-soon" && (
+                  <Badge className="spells-coming-soon">
+                    {category.id === "magic-items" || category.id === "monsters" ? "Not coming soon" : "Coming soon"}
+                  </Badge>
+                )}
+              </SidebarMenuButton>
+            )
             return (
               <SidebarMenuItem key={category.id}>
-                <SidebarMenuButton
-                  className="spells-category"
-                  isActive={category.id === "spells"}
-                  aria-disabled="true"
-                  disabled={category.status === "coming-soon"}
-                >
-                  <Icon aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate">{category.id === "magic-items" ? "Magic items" : category.name}</span>
-                  {category.status === "coming-soon" && (
-                    <Badge className="spells-coming-soon">
-                      {category.id === "magic-items" || category.id === "monsters" ? "Not coming soon" : "Coming soon"}
-                    </Badge>
-                  )}
-                </SidebarMenuButton>
+                {dismissible && enabled ? <SheetClose asChild>{button}</SheetClose> : button}
               </SidebarMenuItem>
             )
           })}
@@ -68,7 +80,7 @@ export function SidebarNavigation({ dismissible = false }: { dismissible?: boole
   )
 }
 
-export function MobileSidebarToggle() {
+export function MobileSidebarToggle(props: NavigationProps) {
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -79,7 +91,7 @@ export function MobileSidebarToggle() {
       <SheetContent side="left" className="spells-sidebar spells-sidebar-drawer">
         <SheetTitle className="sr-only">Navigation</SheetTitle>
         <SheetDescription className="sr-only">D&amp;D Cards categories.</SheetDescription>
-        <SidebarNavigation dismissible />
+        <SidebarNavigation {...props} dismissible />
       </SheetContent>
     </Sheet>
   )
