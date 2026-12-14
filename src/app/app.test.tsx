@@ -25,7 +25,7 @@ it("renders the dark Spells frontend and keeps the category navigation in order"
   expect(categoryNav).toMatch(/>Monsters<\/span><span[^>]*>Not coming soon<\/span>/)
   expect(html).toContain('class="spells-preview"')
   expect(html).toContain('id="spells-heading"')
-  expect(html).toContain('aria-label="Filters"')
+  expect(html).not.toContain('aria-label="Filters"')
 })
 
 it("renders hosted card previews without exposing print controls", () => {
@@ -55,7 +55,13 @@ it("enables categories with published cards and displays only the selected categ
   expect(html).toMatch(/<button[^>]* disabled[^>]*><svg[^>]*>.*?<\/svg><span[^>]*>Equipment<\/span>/)
 
   const backgroundCategory = categories.find(({ id }) => id === "backgrounds")!
-  const gallery = renderToStaticMarkup(<CardGallery category={backgroundCategory} state={state} onSendToDeck={() => {}} />)
+  const gallery = renderToStaticMarkup(<CardGallery
+    category={backgroundCategory}
+    filtered={false}
+    state={state}
+    visibleCards={catalogue.cards.filter((card) => card.category === backgroundCategory.id)}
+    onSendToDeck={() => {}}
+  />)
   expect(gallery).toContain('aria-label="Synthetic background card"')
   expect(gallery).not.toContain("Synthetic card spell card")
 })

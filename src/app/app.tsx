@@ -1,16 +1,18 @@
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { PanelLeft, Search, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
+import { filterCards, getCardFilters } from "@/features/catalogue/card-filters"
+import { CatalogueFilters } from "@/features/catalogue/catalogue-filters"
 import { categories, type Category } from "@/features/catalogue/categories"
 import { useCatalogue } from "@/features/catalogue/use-catalogue"
 import { DeckPanel } from "@/features/deck/deck-panel"
-import { SpellFilters } from "@/features/spells/spell-filters"
 import { CardGallery } from "@/features/spells/spell-gallery"
 import { MobileSidebarToggle, SidebarNavigation } from "@/features/spells/spells-sidebar"
 
 const narrowScreenQuery = "(width < 768px)"
+const emptyFilters: ReadonlySet<string> = new Set()
 
 function subscribeToViewport(onChange: () => void) {
   const narrowScreen = window.matchMedia(narrowScreenQuery)
@@ -25,6 +27,7 @@ export function App() {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const [categoryId, setCategoryId] = useState<Category["id"]>("spells")
   const [deckDraft, setDeckDraft] = useState<ReadonlySet<string>>(() => new Set())
+  const [categoryFilters, setCategoryFilters] = useState<Partial<Record<Category["id"], ReadonlySet<string>>>>({})
   const searchTrigger = useRef<HTMLButtonElement>(null)
   const restoreSearchFocus = useRef(false)
   const showDesktopSidebar = !isNarrow && sidebarOpen
@@ -35,6 +38,12 @@ export function App() {
     for (const card of catalogue.catalogue.cards) browsableCategories.add(card.category)
   }
   const navigation = { categoryId, browsableCategories, onSelect: setCategoryId }
+  const cards = useMemo(() => catalogue.status === "ready"
+    ? catalogue.catalogue.cards.filter((card) => card.category === categoryId)
+    : [], [catalogue, categoryId])
+  const filters = useMemo(() => getCardFilters(categoryId, cards), [categoryId, cards])
+  const applied = categoryFilters[categoryId] ?? emptyFilters
+  const visibleCards = useMemo(() => filterCards(cards, filters, applied), [cards, filters, applied])
 
   useLayoutEffect(() => {
     if (!showMobileSearch && restoreSearchFocus.current) {
@@ -57,7 +66,7 @@ export function App() {
       </aside>
 
       <div className="spells-content">
-        <header className="spells-toolbar">
+        <header className="spells-toolbar" data-has-filters={filters.length > 0}>
           {isNarrow && !showMobileSearch && <MobileSidebarToggle {...navigation} />}
           {!isNarrow && (
             <Button
@@ -121,7 +130,17 @@ export function App() {
               </InputGroupAddon>
             </InputGroup>
           )}
-          <div hidden={showMobileSearch}>{categoryId === "spells" && <SpellFilters />}</div>
+          {filters.length > 0 && (
+            <div hidden={showMobileSearch}>
+              <CatalogueFilters
+                key={categoryId}
+                category={category.name}
+                filters={filters}
+                applied={applied}
+                onApply={(selection) => setCategoryFilters((current) => ({ ...current, [categoryId]: selection }))}
+              />
+            </div>
+          )}
           <DeckPanel
             catalogue={catalogue}
             draft={deckDraft}
@@ -135,7 +154,13 @@ export function App() {
           />
         </header>
 
-        <CardGallery state={catalogue} category={category} onSendToDeck={(cardIds) => setDeckDraft((current) => new Set([...current, ...cardIds]))} />
+        <CardGallery
+          state={catalogue}
+          category={category}
+          visibleCards={visibleCards}
+          filtered={applied.size > 0}
+          onSendToDeck={(cardIds) => setDeckDraft((current) => new Set([...current, ...cardIds]))}
+        />
       </div>
     </div>
   )

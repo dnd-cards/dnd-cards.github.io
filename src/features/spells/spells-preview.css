@@ -126,8 +126,9 @@
 }
 
 .spells-toolbar {
+  --toolbar-action-count: 1;
   display: grid;
-  grid-template-columns: 32px repeat(2, minmax(0, 1fr)) repeat(2, 32px);
+  grid-template-columns: 32px repeat(2, minmax(0, 1fr)) repeat(var(--toolbar-action-count), 32px);
   align-self: start;
   align-items: center;
   gap: 8px;
@@ -135,6 +136,10 @@
   padding: 16px var(--gallery-gutter);
   z-index: 1;
   border-bottom: 1px solid var(--border);
+}
+
+.spells-toolbar[data-has-filters="true"] {
+  --toolbar-action-count: 2;
 }
 
 .spells-toolbar .spells-chrome-button {
@@ -683,7 +688,7 @@
   }
 
   .spells-toolbar {
-    grid-template-columns: var(--touch-target) minmax(0, 1fr) repeat(3, var(--touch-target));
+    grid-template-columns: var(--touch-target) minmax(0, 1fr) var(--touch-target) repeat(var(--toolbar-action-count), var(--touch-target));
     padding-block: 0;
   }
 

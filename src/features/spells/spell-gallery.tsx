@@ -6,6 +6,7 @@ import {
   PaginationItem, PaginationNext, PaginationPrevious,
 } from "@/components/ui/pagination"
 import { cardAssetUrl } from "@/features/catalogue/asset-urls"
+import type { Catalogue } from "@/features/catalogue/catalogue"
 import type { Category } from "@/features/catalogue/categories"
 import type { CatalogueState } from "@/features/catalogue/use-catalogue"
 import { SpellSelectionTray } from "./spell-selection-tray"
@@ -46,23 +47,18 @@ function pageNumbers(current: number, total: number) {
     .sort((a, b) => a - b)
 }
 
-export function CardGallery({ state, category, onSendToDeck }: {
+export function CardGallery({ state, category, visibleCards, filtered, onSendToDeck }: {
   state: CatalogueState
   category: Category
+  visibleCards: readonly Catalogue["cards"][number][]
+  filtered: boolean
   onSendToDeck: (cardIds: ReadonlySet<string>) => void
 }) {
   const [page, setPage] = useState(1)
-  const [classGroup, setClassGroup] = useState("")
   const [{ cards: selectedCards, rearSide }, setSelection] = useState(emptySelection)
   const gallery = useRef<HTMLElement>(null)
   const cards = state.status === "ready" ? state.catalogue.cards : []
-  const categoryCards = cards.filter((card) => card.category === category.id)
-  const isClasses = category.id === "classes"
   const isSpells = category.id === "spells"
-  const groups = isClasses ? [...new Set(categoryCards.flatMap((card) => card.groups.slice(0, 1)))].sort() : []
-  const visibleCards = isClasses && groups.includes(classGroup)
-    ? categoryCards.filter((card) => card.groups[0] === classGroup)
-    : categoryCards
   const totalPages = Math.ceil(visibleCards.length / cardsPerPage)
   const currentPage = Math.min(page, Math.max(totalPages, 1))
   const start = (currentPage - 1) * cardsPerPage
@@ -74,7 +70,7 @@ export function CardGallery({ state, category, onSendToDeck }: {
   useLayoutEffect(() => {
     setPage(1)
     gallery.current?.scrollTo({ top: 0 })
-  }, [category.id, classGroup])
+  }, [category.id, visibleCards])
 
   function setCardSelected(id: string, selected: boolean) {
     setSelection((current) => {
@@ -119,22 +115,9 @@ export function CardGallery({ state, category, onSendToDeck }: {
       {state.status === "loading" && <p role="status">Loading cards…</p>}
       {state.status === "error" && <p role="alert">The card catalogue could not be loaded.</p>}
       {state.status === "unconfigured" && <p>Card catalogue unavailable.</p>}
-      {state.status === "ready" && groups.length > 1 && (
-        <label className="mb-4 flex w-fit items-center gap-3 text-sm text-foreground">
-          Class
-          <select
-            className="h-8 rounded-md border border-border bg-background px-2 text-foreground"
-            value={groups.includes(classGroup) ? classGroup : ""}
-            onChange={(event) => setClassGroup(event.currentTarget.value)}
-          >
-            <option value="">All classes</option>
-            {groups.map((group) => (
-              <option key={group} value={group}>{group.charAt(0).toUpperCase() + group.slice(1)}</option>
-            ))}
-          </select>
-        </label>
-      )}
-      {state.status === "ready" && (visibleCards.length === 0 ? <p>No cards in this category.</p> : (
+      {state.status === "ready" && (visibleCards.length === 0 ? (
+        <p role="status">{filtered ? "No cards match these filters." : "No cards in this category."}</p>
+      ) : (
         <>
           <ul className="spells-grid" aria-label={isSpells ? "Spell card previews" : category.name + " card previews"}>
             {visibleCards.slice(start, start + cardsPerPage).map((card) => (
