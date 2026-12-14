@@ -6,7 +6,7 @@ import {
   PaginationItem, PaginationNext, PaginationPrevious,
 } from "@/components/ui/pagination"
 import { cardAssetUrl } from "@/features/catalogue/asset-urls"
-import { useCatalogue } from "@/features/catalogue/use-catalogue"
+import type { CatalogueState } from "@/features/catalogue/use-catalogue"
 import { SpellSelectionTray } from "./spell-selection-tray"
 
 const cardsPerPage = 50
@@ -45,8 +45,10 @@ function pageNumbers(current: number, total: number) {
     .sort((a, b) => a - b)
 }
 
-export function SpellGallery({ onSendToDeck }: { onSendToDeck: (cardIds: ReadonlySet<string>) => void }) {
-  const state = useCatalogue()
+export function SpellGallery({ state, onSendToDeck }: {
+  state: CatalogueState
+  onSendToDeck: (cardIds: ReadonlySet<string>) => void
+}) {
   const [page, setPage] = useState(1)
   const [{ cards: selectedCards, rearSide }, setSelection] = useState(emptySelection)
   const gallery = useRef<HTMLElement>(null)

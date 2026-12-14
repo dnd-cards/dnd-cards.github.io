@@ -6,7 +6,15 @@
   font-display: swap;
 }
 
-:is(.spells-preview, .spells-filter-panel, .spells-sidebar-drawer) {
+:root {
+  --panel-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --panel-enter: 440ms var(--panel-ease);
+  --panel-exit: 240ms var(--panel-ease);
+  --disclosure-enter: 300ms var(--panel-ease);
+  --disclosure-exit: 220ms var(--panel-ease);
+}
+
+:is(.spells-preview, .spells-filter-panel, .spells-sidebar-drawer, .deck-panel, .print-setup-dialog) {
   --background: #0d0d0d;
   --foreground: #fff;
   --muted-foreground: #737373;
@@ -22,7 +30,6 @@
   --sidebar-width: 280px;
   --drawer-enter: 180ms ease-out;
   --drawer-exit: 140ms ease-in;
-  --panel-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --chrome-highlight: #242424;
   --chrome-gradient-angle: 254.741deg;
   --gallery-gutter: 32px;
@@ -172,6 +179,10 @@
   border-radius: 16px;
 }
 
+.spells-selection-tray[data-state="closed"] {
+  display: none;
+}
+
 .spells-selection-fan {
   display: grid;
   place-items: center;
@@ -278,6 +289,72 @@
   width: min(281px, 100vw);
   height: 100dvh;
   background: linear-gradient(-19.019deg, var(--background) 49.314%, var(--chrome-highlight) 100%);
+}
+
+.deck-panel {
+  --sheet-slide-offset: 100%;
+  width: min(320px, 100vw);
+  height: 100dvh;
+  background: linear-gradient(-16.784deg, var(--background) 49.314%, var(--chrome-highlight) 100%);
+}
+
+.deck-panel-header,
+.deck-panel-footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+}
+
+.deck-panel-header {
+  border-bottom: 1px solid var(--border);
+}
+
+.deck-panel-footer {
+  gap: 16px;
+  border-top: 1px solid var(--border);
+  background: var(--background);
+}
+
+.deck-panel-control {
+  border-radius: 10px;
+}
+
+.deck-panel-control:enabled {
+  cursor: pointer;
+}
+
+.deck-panel-footer .deck-panel-control {
+  height: 36px;
+}
+
+.deck-panel-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: #e5e5e5 transparent;
+}
+
+.print-setup-dialog {
+  color-scheme: dark;
+  background: linear-gradient(160deg, var(--chrome-highlight), var(--background) 78%);
+}
+
+.print-setup-dialog button:enabled {
+  cursor: pointer;
+}
+
+.print-back-options {
+  display: grid;
+  grid-template-rows: 0fr;
+}
+
+.print-back-options[data-expanded="true"] {
+  grid-template-rows: 1fr;
 }
 
 .spells-filter-header,
@@ -393,7 +470,15 @@
 @media (prefers-reduced-motion: no-preference) {
   .spells-selection-tray {
     --selection-fan-ease: cubic-bezier(0.2, 0.75, 0.25, 1);
-    animation: spells-selection-tray-in 440ms var(--panel-ease) both;
+  }
+
+  .spells-selection-tray[data-state="open"] {
+    animation: spells-selection-tray-in var(--panel-enter) both;
+  }
+
+  .spells-selection-tray[data-state="closed"] {
+    display: grid;
+    animation: spells-selection-tray-out 220ms cubic-bezier(0.4, 0, 0.65, 1) both;
   }
 
   .spells-selection-fan img {
@@ -417,28 +502,54 @@
     animation: spells-sheet-slide-out var(--drawer-exit);
   }
 
-  .spells-filter-panel[data-state="open"] {
-    animation: spells-sheet-slide-in 440ms var(--panel-ease);
+  :is(.spells-filter-panel, .deck-panel)[data-state="open"] {
+    animation: spells-sheet-slide-in var(--panel-enter);
   }
 
-  .spells-filter-panel[data-state="closed"] {
-    animation: spells-sheet-slide-out 240ms var(--panel-ease);
+  :is(.spells-filter-panel, .deck-panel)[data-state="closed"] {
+    animation: spells-sheet-slide-out var(--panel-exit);
+  }
+
+  .print-setup-dialog[data-state="open"] {
+    animation: print-setup-in var(--panel-enter) both;
+  }
+
+  .print-setup-dialog[data-state="closed"] {
+    animation: print-setup-out var(--panel-exit) both;
+  }
+
+  .print-setup-overlay[data-state="open"] {
+    animation: print-setup-fade-in var(--panel-enter) both;
+  }
+
+  .print-setup-overlay[data-state="closed"] {
+    animation: print-setup-fade-out var(--panel-exit) both;
+  }
+
+  .print-back-options {
+    transition: grid-template-rows var(--disclosure-exit);
+  }
+
+  .print-back-options[data-expanded="true"] {
+    transition: grid-template-rows var(--disclosure-enter);
   }
 
   .spells-filter-panel [data-slot="accordion-content"][data-state="open"] {
-    animation: spells-filter-expand 300ms var(--panel-ease);
+    animation: spells-filter-expand var(--disclosure-enter);
   }
 
   .spells-filter-panel [data-slot="accordion-content"][data-state="closed"] {
-    animation: spells-filter-collapse 220ms var(--panel-ease);
+    animation: spells-filter-collapse var(--disclosure-exit);
   }
 
   .spells-filter-trigger > svg {
-    transition: rotate 300ms var(--panel-ease);
+    transition: rotate var(--disclosure-enter);
   }
 
   .spells-category,
-  .spells-search {
+  .spells-search,
+  .print-choice,
+  .print-setup-dialog [data-slot="checkbox-box"] {
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
 
@@ -472,6 +583,18 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes spells-selection-tray-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(calc(100% + var(--selection-tray-offset)));
   }
 }
 
@@ -509,6 +632,28 @@
   to { height: 0; overflow: clip; }
 }
 
+@keyframes print-setup-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+@keyframes print-setup-out {
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+@keyframes print-setup-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes print-setup-fade-out {
+  to { opacity: 0; }
+}
+
 @media (width < 1280px) {
   .spells-preview {
     --gallery-gutter: 24px;
@@ -526,7 +671,7 @@
 }
 
 @media (width < 768px) {
-  :is(.spells-preview, .spells-filter-panel, .spells-sidebar-drawer) {
+  :is(.spells-preview, .spells-filter-panel, .spells-sidebar-drawer, .deck-panel) {
     --touch-target: 40px;
   }
 
@@ -546,6 +691,11 @@
   .spells-drawer-close {
     width: var(--touch-target);
     height: var(--touch-target);
+  }
+
+  .deck-panel-control {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
   }
 
   .spells-drawer-close {

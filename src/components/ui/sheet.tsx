@@ -8,10 +8,13 @@ export const SheetTrigger = SheetPrimitive.Trigger
 export const SheetClose = SheetPrimitive.Close
 export const SheetDescription = SheetPrimitive.Description
 
-export function SheetContent({ className, children, side = "right", ...props }: ComponentProps<typeof SheetPrimitive.Content> & { side?: "left" | "right" }) {
+export function SheetContent({ className, children, side = "right", overlayClassName, ...props }: ComponentProps<typeof SheetPrimitive.Content> & {
+  side?: "left" | "right"
+  overlayClassName?: string
+}) {
   return (
     <SheetPrimitive.Portal>
-      <SheetPrimitive.Overlay data-slot="sheet-overlay" className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm" />
+      <SheetPrimitive.Overlay data-slot="sheet-overlay" className={cn("fixed inset-0 z-50 bg-black/50 backdrop-blur-sm", overlayClassName)} />
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(

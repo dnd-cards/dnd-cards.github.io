@@ -37,6 +37,7 @@ const catalogueSchema = z.object({
   card_backs: z.array(side),
   cards: z.array(side.extend({
     category: categoryId,
+    subtitle: z.string().trim().min(1).optional().catch(undefined),
     groups: z.array(z.string()),
     default_back_id: side.shape.id,
     alternate_back_ids: z.array(side.shape.id),

@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
-import { Inbox, PanelLeft, Search, X } from "lucide-react"
+import { PanelLeft, Search, X } from "lucide-react"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
+import { useCatalogue } from "@/features/catalogue/use-catalogue"
+import { DeckPanel } from "@/features/deck/deck-panel"
 import { SpellFilters } from "@/features/spells/spell-filters"
 import { SpellGallery } from "@/features/spells/spell-gallery"
 import { MobileSidebarToggle, SidebarNavigation } from "@/features/spells/spells-sidebar"
@@ -17,6 +18,7 @@ function subscribeToViewport(onChange: () => void) {
 }
 
 export function App() {
+  const catalogue = useCatalogue()
   const isNarrow = useSyncExternalStore(subscribeToViewport, () => window.matchMedia(narrowScreenQuery).matches, () => false)
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
@@ -25,8 +27,6 @@ export function App() {
   const restoreSearchFocus = useRef(false)
   const showDesktopSidebar = !isNarrow && sidebarOpen
   const showMobileSearch = isNarrow && mobileSearchOpen
-  const draftCount = deckDraft.size
-  const draftLabel = `${draftCount} ${draftCount === 1 ? "card" : "cards"} in draft`
 
   useLayoutEffect(() => {
     if (!showMobileSearch && restoreSearchFocus.current) {
@@ -114,27 +114,20 @@ export function App() {
             </InputGroup>
           )}
           <div hidden={showMobileSearch}><SpellFilters /></div>
-          <div className="relative" hidden={showMobileSearch}>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={draftCount > 0 ? `Deck, ${draftLabel}` : "Deck"}
-              className="spells-chrome-button relative size-8 text-primary disabled:opacity-100"
-              disabled
-            >
-              <Inbox aria-hidden="true" />
-              {draftCount > 0 && (
-                <Badge aria-hidden="true" className="absolute -top-0.5 -right-0.5 h-4 min-w-4 px-1 py-0 text-[10px] leading-none tabular-nums">
-                  {draftCount}
-                </Badge>
-              )}
-            </Button>
-            <p className="sr-only" role="status">{draftCount > 0 ? draftLabel : ""}</p>
-          </div>
+          <DeckPanel
+            catalogue={catalogue}
+            draft={deckDraft}
+            hidden={showMobileSearch}
+            onRemove={(id) => setDeckDraft((current) => {
+              const next = new Set(current)
+              next.delete(id)
+              return next
+            })}
+            onClear={() => setDeckDraft(new Set())}
+          />
         </header>
 
-        <SpellGallery onSendToDeck={(cardIds) => setDeckDraft((current) => new Set([...current, ...cardIds]))} />
+        <SpellGallery state={catalogue} onSendToDeck={(cardIds) => setDeckDraft((current) => new Set([...current, ...cardIds]))} />
       </div>
     </div>
   )
