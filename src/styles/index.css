@@ -43,4 +43,9 @@
   body {
     @apply bg-background text-foreground;
   }
+
+  :is(button, input[type="checkbox"], input[type="radio"]):enabled:not([aria-disabled="true"]),
+  a[href]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
 }

@@ -1,6 +1,8 @@
-import { Fragment, useLayoutEffect, useRef, useState, type PointerEvent } from "react"
+import { Fragment, memo, useLayoutEffect, useRef, useState, type PointerEvent } from "react"
+import { SearchX } from "lucide-react"
 
 import { Checkbox } from "@/components/ui/checkbox"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import {
   Pagination, PaginationButton, PaginationContent, PaginationEllipsis,
   PaginationItem, PaginationNext, PaginationPrevious,
@@ -47,18 +49,19 @@ function pageNumbers(current: number, total: number) {
     .sort((a, b) => a - b)
 }
 
-export function CardGallery({ state, category, visibleCards, filtered, onSendToDeck }: {
+export const CardGallery = memo(function CardGallery({ state, category, visibleCards, filtered, searchQuery = "", onSendToDeck }: {
   state: CatalogueState
   category: Category
   visibleCards: readonly Catalogue["cards"][number][]
   filtered: boolean
+  searchQuery?: string
   onSendToDeck: (cardIds: ReadonlySet<string>) => void
 }) {
   const [page, setPage] = useState(1)
   const [{ cards: selectedCards, rearSide }, setSelection] = useState(emptySelection)
   const gallery = useRef<HTMLElement>(null)
   const cards = state.status === "ready" ? state.catalogue.cards : []
-  const isSpells = category.id === "spells"
+  const galleryLabel = searchQuery ? "Search result" : category.id === "spells" ? "Spell card" : category.name + " card"
   const totalPages = Math.ceil(visibleCards.length / cardsPerPage)
   const currentPage = Math.min(page, Math.max(totalPages, 1))
   const start = (currentPage - 1) * cardsPerPage
@@ -116,10 +119,27 @@ export function CardGallery({ state, category, visibleCards, filtered, onSendToD
       {state.status === "error" && <p role="alert">The card catalogue could not be loaded.</p>}
       {state.status === "unconfigured" && <p>Card catalogue unavailable.</p>}
       {state.status === "ready" && (visibleCards.length === 0 ? (
-        <p role="status">{filtered ? "No cards match these filters." : "No cards in this category."}</p>
+        searchQuery ? (
+          <Empty className="min-h-full" role="status">
+            <EmptyHeader className="w-full min-w-0">
+              <EmptyMedia variant="icon" className="text-primary"><SearchX aria-hidden="true" /></EmptyMedia>
+              <EmptyTitle>No results found</EmptyTitle>
+              <EmptyDescription className="max-w-full break-words text-white/60">
+                No cards match “{searchQuery}”. Try a different card name or subtitle.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <p role="status">{filtered ? "No cards match these filters." : "No cards in this category."}</p>
+        )
       ) : (
         <>
-          <ul className="spells-grid" aria-label={isSpells ? "Spell card previews" : category.name + " card previews"}>
+          {searchQuery && (
+            <p role="status" className="sr-only">
+              {visibleCards.length} {visibleCards.length === 1 ? "card matches" : "cards match"} “{searchQuery}”.
+            </p>
+          )}
+          <ul className="spells-grid" aria-label={galleryLabel + " previews"}>
             {visibleCards.slice(start, start + cardsPerPage).map((card) => (
               <li
                 key={card.id}
@@ -129,17 +149,18 @@ export function CardGallery({ state, category, visibleCards, filtered, onSendToD
                 onPointerCancel={resetCardTilt}
               >
                 <Checkbox
-                  aria-label={card.name + (isSpells ? " spell card" : " card")}
+                  aria-label={card.name + (card.category === "spells" ? " spell card" : " card")}
                   className="spells-tile relative block w-full rounded-[6px]"
                   checked={selectedCards.has(card.id)}
                   onCheckedChange={(checked) => setCardSelected(card.id, checked === true)}
                 >
                   <img
                     src={cardAssetUrl(card.assets.preview, state.assetBase)}
-                    alt={card.name + (isSpells ? " spell card" : " card")}
+                    alt={card.name + (card.category === "spells" ? " spell card" : " card")}
                     width={630}
                     height={880}
                     loading="lazy"
+                    decoding="async"
                     draggable={false}
                   />
                 </Checkbox>
@@ -147,7 +168,7 @@ export function CardGallery({ state, category, visibleCards, filtered, onSendToD
             ))}
           </ul>
           {totalPages > 1 && (
-            <Pagination className="mt-8" aria-label={isSpells ? "Spell card pages" : category.name + " card pages"}>
+            <Pagination className="mt-8" aria-label={galleryLabel + " pages"}>
               <p role="status" className="sr-only">Page {currentPage} of {totalPages}</p>
               <PaginationContent>
                 <PaginationItem>
@@ -185,4 +206,4 @@ export function CardGallery({ state, category, visibleCards, filtered, onSendToD
       />
     </main>
   )
-}
+})
