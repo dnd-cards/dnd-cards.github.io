@@ -112,7 +112,7 @@ export function App() {
   }
 
   const scopePicker = (
-    <div role="radiogroup" aria-label="Search scope" data-scope={searchScope} className="spells-search-scope relative grid shrink-0 grid-cols-2 border border-input bg-background/70">
+    <div role="radiogroup" aria-label="Search scope" data-scope={searchScope} className="spells-search-scope relative grid shrink-0 grid-cols-2">
       <span className="spells-search-scope-indicator" aria-hidden="true" />
       {([{ value: "category", label: "This page", accessibleLabel: "This page" }, { value: "all", label: "All pages", accessibleLabel: "All pages" }] as const).map(({ value, label, accessibleLabel }) => (
         <label key={value} className="relative cursor-pointer">

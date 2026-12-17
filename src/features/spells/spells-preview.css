@@ -165,19 +165,16 @@
 
 .spells-search {
   --search-segment-radius: 5px;
-  --search-scope-padding: 2px;
+  --search-scope-padding: 3px;
   --search-scope-gap: 4px;
   --search-border-width: 1px;
-  --search-scope-radius: calc(var(--search-segment-radius) + var(--search-scope-padding) + var(--search-border-width));
   border-width: var(--search-border-width);
-  border-radius: calc(var(--search-scope-radius) + var(--search-scope-gap) + var(--search-border-width));
+  border-radius: calc(var(--search-segment-radius) + var(--search-scope-padding) + var(--search-scope-gap) + var(--search-border-width));
 }
 
 .spells-search-scope {
   margin-inline: var(--search-scope-gap);
   padding: var(--search-scope-padding);
-  border-width: var(--search-border-width);
-  border-radius: var(--search-scope-radius);
 }
 
 .spells-search-scope-indicator {
