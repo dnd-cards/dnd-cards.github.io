@@ -125,12 +125,12 @@
 
 .spells-toolbar {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 1.4fr) minmax(72px, 1fr);
   align-self: start;
   align-items: center;
-  gap: 32px;
+  gap: clamp(8px, 2vw, 32px);
   min-height: var(--toolbar-height);
-  padding: 16px var(--gallery-gutter);
+  padding: 10px var(--gallery-gutter);
   z-index: 1;
   border-bottom: 1px solid var(--border);
 }
@@ -161,6 +161,52 @@
 
 .spells-toolbar .spells-chrome-button {
   border-radius: 10px;
+}
+
+.spells-search {
+  --search-segment-radius: 5px;
+  --search-scope-padding: 2px;
+  --search-scope-gap: 4px;
+  --search-border-width: 1px;
+  --search-scope-radius: calc(var(--search-segment-radius) + var(--search-scope-padding) + var(--search-border-width));
+  border-width: var(--search-border-width);
+  border-radius: calc(var(--search-scope-radius) + var(--search-scope-gap) + var(--search-border-width));
+}
+
+.spells-search-scope {
+  margin-inline: var(--search-scope-gap);
+  padding: var(--search-scope-padding);
+  border-width: var(--search-border-width);
+  border-radius: var(--search-scope-radius);
+}
+
+.spells-search-scope-indicator {
+  position: absolute;
+  inset-block: var(--search-scope-padding);
+  inset-inline-start: var(--search-scope-padding);
+  width: calc(50% - var(--search-scope-padding));
+  border-radius: var(--search-segment-radius);
+  background: var(--accent);
+  pointer-events: none;
+  transform: translateX(0);
+}
+
+.spells-search-scope[data-scope="all"] .spells-search-scope-indicator {
+  transform: translateX(100%);
+}
+
+.spells-search-scope[data-scope="all"]:dir(rtl) .spells-search-scope-indicator {
+  transform: translateX(-100%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spells-search-scope-indicator {
+    transition: transform 180ms var(--panel-ease);
+  }
+}
+
+.spells-search-segment {
+  border-radius: var(--search-segment-radius);
 }
 
 .spells-search:focus-within {
@@ -446,7 +492,7 @@
     box-shadow: 0 0 0 1px var(--border);
   }
 
-  .spells-card:hover .spells-tile[data-state="unchecked"]::before {
+  .spells-card[data-preview-loaded]:hover .spells-tile[data-state="unchecked"]::before {
     opacity: 1;
   }
 
@@ -462,7 +508,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .spells-card:not(:hover) .spells-tile[data-state="unchecked"]:not(:focus-visible, :active) [data-slot="checkbox-box"] {
+  .spells-card:not([data-preview-loaded]:hover) .spells-tile[data-state="unchecked"]:not(:focus-visible, :active) [data-slot="checkbox-box"] {
     opacity: 0;
   }
 }
@@ -573,7 +619,7 @@
   }
 
   @media (any-hover: hover) and (any-pointer: fine) {
-    .spells-card[data-tilting] .spells-tile {
+    .spells-card[data-preview-loaded][data-tilting] .spells-tile {
       transform: perspective(900px) rotateX(var(--card-tilt-x, 0deg)) rotateY(var(--card-tilt-y, 0deg)) scale(1.035);
       transition-duration: 90ms;
     }

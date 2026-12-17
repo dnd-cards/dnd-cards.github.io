@@ -2,6 +2,7 @@ import { z } from "zod"
 
 import type { Catalogue } from "./catalogue"
 import type { Category } from "./categories"
+import { releasedCardFilters } from "./released-card-filters"
 
 type Card = Catalogue["cards"][number]
 type Values = (card: Card) => readonly string[]
@@ -53,8 +54,36 @@ const source: Facet = {
   },
 }
 
+function classFeature(card: Card) {
+  if (card.category !== "classes") return undefined
+  if (card.class_feature) return card.class_feature
+
+  const release = releasedCardFilters.get(card.id)
+  if (!release || typeof release === "string") return undefined
+  const [level, subclass] = release
+  return { level, subclass }
+}
+
+function speciesType(card: Card) {
+  if (card.category !== "species") return []
+  const release = releasedCardFilters.get(card.id)
+  const type = card.species_card_type ?? release
+  return type === "species" ? ["Species Card"] : type === "trait" ? ["Species Trait"] : []
+}
+
 const categoryFacets: Partial<Record<Category["id"], Facet[]>> = {
-  classes: [{ id: "class", label: "Class", values: (card) => card.groups.map(title) }],
+  classes: [
+    { id: "class", label: "Class", values: (card) => card.groups.map(title) },
+    { id: "subclass", label: "Subclass", values: (card) => {
+      const feature = classFeature(card)
+      return feature ? [feature.subclass ?? "Base class"] : []
+    } },
+    { id: "level", label: "Level", values: (card) => {
+      const level = classFeature(card)?.level
+      return level == null ? [] : [`Level ${level}`]
+    } },
+  ],
+  species: [{ id: "species-type", label: "Card type", values: speciesType }],
   feats: [{ id: "feat-type", label: "Feat type", values: (card) => card.groups.map((group) => featTypes[group] ?? title(group)) }],
 }
 
@@ -99,6 +128,16 @@ export function getCardFilters(category: Category["id"], cards: readonly Card[])
 
 export function filterKey(id: string, option: string) {
   return `${id}:${option}`
+}
+
+export type AppliedCardFilter = { key: string; label: string; option: string }
+
+export function getAppliedCardFilters(facets: readonly CardFilter[], selected: ReadonlySet<string>): AppliedCardFilter[] {
+  if (selected.size === 0) return []
+  return facets.flatMap(({ id, label, options }) => options.flatMap((option) => {
+    const key = filterKey(id, option)
+    return selected.has(key) ? [{ key, label, option }] : []
+  }))
 }
 
 export function filterCards(cards: readonly Card[], facets: readonly CardFilter[], selected: ReadonlySet<string>) {

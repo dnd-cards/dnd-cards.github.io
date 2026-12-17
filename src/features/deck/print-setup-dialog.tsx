@@ -199,8 +199,14 @@ export function PrintSetupDialog({ catalogue, draft, open, onOpenChange, onClose
 
           {error && <p role="alert" className="text-sm/5 text-red-300">{error}</p>}
           <p role="status" className={printState === "idle" ? "sr-only" : "text-sm/5 text-white/65"}>
-            {creating ? "Preparing your print sheets…" : printState === "finished" ? "Print the PDF at Actual Size (100%)." : ""}
+            {creating ? "Preparing the printable file…" : printState === "finished" ? "Print the PDF at Actual Size (100%)." : ""}
           </p>
+
+          {creating && (
+            <div role="progressbar" aria-label="Preparing the printable file" className="-mt-4 h-2 overflow-hidden rounded-full bg-primary/20">
+              <div aria-hidden="true" className="h-full w-1/3 rounded-full bg-primary motion-safe:animate-pulse" />
+            </div>
+          )}
 
           <footer className="flex gap-4">
             <Dialog.Close asChild>

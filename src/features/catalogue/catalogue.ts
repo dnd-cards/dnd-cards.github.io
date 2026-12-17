@@ -43,6 +43,11 @@ const catalogueSchema = z.object({
     alternate_back_ids: z.array(side.shape.id),
     source: z.unknown().optional(),
     spell: z.unknown().optional(),
+    class_feature: z.object({
+      level: z.number().int().min(1).max(20).nullable(),
+      subclass: z.string().trim().min(1).optional(),
+    }).optional().catch(undefined),
+    species_card_type: z.enum(["species", "trait"]).optional().catch(undefined),
   })),
 }).refine(({ default_back_id, card_backs, cards }) => {
   const backIds = new Set(card_backs.map(({ id }) => id))

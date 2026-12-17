@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type Ref } from "react"
 import { SlidersHorizontal, X } from "lucide-react"
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
@@ -12,10 +12,11 @@ type Props = {
   category: string
   filters: CardFilter[]
   applied: ReadonlySet<string>
+  triggerRef?: Ref<HTMLButtonElement>
   onApply: (selection: ReadonlySet<string>) => void
 }
 
-export function CatalogueFilters({ category, filters, applied, onApply }: Props) {
+export function CatalogueFilters({ category, filters, applied, triggerRef, onApply }: Props) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(applied)
   const primary = filters.filter((filter) => !filter.advanced)
@@ -69,7 +70,7 @@ export function CatalogueFilters({ category, filters, applied, onApply }: Props)
   return (
     <Sheet open={open} onOpenChange={changeOpen}>
       <SheetTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" aria-label="Filters" className="spells-chrome-button size-8 text-primary">
+        <Button ref={triggerRef} type="button" variant="ghost" size="icon" aria-label="Filters" className="spells-chrome-button size-8 text-primary">
           <SlidersHorizontal aria-hidden="true" />
         </Button>
       </SheetTrigger>

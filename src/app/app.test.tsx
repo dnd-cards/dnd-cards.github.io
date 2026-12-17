@@ -25,6 +25,13 @@ it("renders the dark Spells frontend and keeps the category navigation in order"
   expect(categoryNav).toMatch(/>Monsters<\/span><span[^>]*>Not coming soon<\/span>/)
   expect(html).toContain('class="spells-preview"')
   expect(html).toContain('id="spells-heading"')
+  expect(html).toContain('placeholder="Search spells…"')
+  expect(html).toContain('aria-label="Search scope"')
+  expect(html).toMatch(/<input[^>]*type="radio"[^>]*checked[^>]*value="category"/)
+  expect(html).toContain('aria-label="This page"')
+  expect(html).toContain(">This page</span>")
+  expect(html).toContain('aria-label="All pages"')
+  expect(html).toContain(">All pages</span>")
   expect(html).not.toContain('aria-label="Filters"')
 })
 

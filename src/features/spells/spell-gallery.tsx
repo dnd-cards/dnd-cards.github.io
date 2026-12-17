@@ -1,6 +1,7 @@
-import { Fragment, memo, useLayoutEffect, useRef, useState, type PointerEvent } from "react"
+import { Fragment, memo, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type SyntheticEvent } from "react"
 import { SearchX } from "lucide-react"
 
+import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import {
@@ -24,7 +25,7 @@ type Selection = {
 const emptySelection: Selection = { cards: new Set(), rearSide: "right" }
 
 function tiltCard({ currentTarget, clientX, clientY, pointerType }: PointerEvent<HTMLLIElement>) {
-  if (pointerType !== "mouse") return
+  if (pointerType !== "mouse" || !currentTarget.hasAttribute("data-preview-loaded")) return
 
   const { left, top, width, height } = currentTarget.getBoundingClientRect()
   const horizontal = Math.min(1, Math.max(-1, 2 * (clientX - left) / width - 1))
@@ -41,6 +42,14 @@ function resetCardTilt({ currentTarget }: PointerEvent<HTMLLIElement>) {
   currentTarget.removeAttribute("data-tilting")
 }
 
+function syncPreviewLoaded(image: HTMLImageElement | null) {
+  image?.closest(".spells-card")?.toggleAttribute("data-preview-loaded", image.complete && image.naturalWidth > 0)
+}
+
+function handlePreviewStatus({ currentTarget }: SyntheticEvent<HTMLImageElement>) {
+  syncPreviewLoaded(currentTarget)
+}
+
 function pageNumbers(current: number, total: number) {
   if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1)
 
@@ -49,12 +58,15 @@ function pageNumbers(current: number, total: number) {
     .sort((a, b) => a - b)
 }
 
-export const CardGallery = memo(function CardGallery({ state, category, visibleCards, filtered, searchQuery = "", onSendToDeck }: {
+export const CardGallery = memo(function CardGallery({ state, category, visibleCards, filtered, filterSummary, searchQuery = "", searchAllCards = false, onSearchAllCards, onSendToDeck }: {
   state: CatalogueState
   category: Category
   visibleCards: readonly Catalogue["cards"][number][]
   filtered: boolean
+  filterSummary?: ReactNode
   searchQuery?: string
+  searchAllCards?: boolean
+  onSearchAllCards?: () => void
   onSendToDeck: (cardIds: ReadonlySet<string>) => void
 }) {
   const [page, setPage] = useState(1)
@@ -115,19 +127,23 @@ export const CardGallery = memo(function CardGallery({ state, category, visibleC
       data-has-selection={recentCards.length > 0}
       tabIndex={-1}
     >
+      {filterSummary}
       {state.status === "loading" && <p role="status">Loading cards…</p>}
       {state.status === "error" && <p role="alert">The card catalogue could not be loaded.</p>}
       {state.status === "unconfigured" && <p>Card catalogue unavailable.</p>}
       {state.status === "ready" && (visibleCards.length === 0 ? (
         searchQuery ? (
-          <Empty className="min-h-full" role="status">
-            <EmptyHeader className="w-full min-w-0">
+          <Empty className="min-h-64">
+            <EmptyHeader className="w-full min-w-0" role="status">
               <EmptyMedia variant="icon" className="text-primary"><SearchX aria-hidden="true" /></EmptyMedia>
               <EmptyTitle>No results found</EmptyTitle>
               <EmptyDescription className="max-w-full break-words text-white/60">
-                No cards match “{searchQuery}”. Try a different card name or subtitle.
+                No {searchAllCards ? "cards" : category.name.toLowerCase()} match “{searchQuery}”.
               </EmptyDescription>
             </EmptyHeader>
+            {!searchAllCards && onSearchAllCards && (
+              <Button type="button" variant="outline" onClick={onSearchAllCards}>Search all cards</Button>
+            )}
           </Empty>
         ) : (
           <p role="status">{filtered ? "No cards match these filters." : "No cards in this category."}</p>
@@ -140,32 +156,38 @@ export const CardGallery = memo(function CardGallery({ state, category, visibleC
             </p>
           )}
           <ul className="spells-grid" aria-label={galleryLabel + " previews"}>
-            {visibleCards.slice(start, start + cardsPerPage).map((card) => (
-              <li
-                key={card.id}
-                className="spells-card"
-                onPointerMove={tiltCard}
-                onPointerLeave={resetCardTilt}
-                onPointerCancel={resetCardTilt}
-              >
-                <Checkbox
-                  aria-label={card.name + (card.category === "spells" ? " spell card" : " card")}
-                  className="spells-tile relative block w-full rounded-[6px]"
-                  checked={selectedCards.has(card.id)}
-                  onCheckedChange={(checked) => setCardSelected(card.id, checked === true)}
+            {visibleCards.slice(start, start + cardsPerPage).map((card) => {
+              const previewUrl = cardAssetUrl(card.assets.preview, state.assetBase)
+              return (
+                <li
+                  key={JSON.stringify([card.id, previewUrl])}
+                  className="spells-card"
+                  onPointerMove={tiltCard}
+                  onPointerLeave={resetCardTilt}
+                  onPointerCancel={resetCardTilt}
                 >
-                  <img
-                    src={cardAssetUrl(card.assets.preview, state.assetBase)}
-                    alt={card.name + (card.category === "spells" ? " spell card" : " card")}
-                    width={630}
-                    height={880}
-                    loading="lazy"
-                    decoding="async"
-                    draggable={false}
-                  />
-                </Checkbox>
-              </li>
-            ))}
+                  <Checkbox
+                    aria-label={card.name + (card.category === "spells" ? " spell card" : " card")}
+                    className="spells-tile relative block w-full rounded-[6px]"
+                    checked={selectedCards.has(card.id)}
+                    onCheckedChange={(checked) => setCardSelected(card.id, checked === true)}
+                  >
+                    <img
+                      ref={syncPreviewLoaded}
+                      src={previewUrl}
+                      onLoad={handlePreviewStatus}
+                      onError={handlePreviewStatus}
+                      alt={card.name + (card.category === "spells" ? " spell card" : " card")}
+                      width={630}
+                      height={880}
+                      loading="lazy"
+                      decoding="async"
+                      draggable={false}
+                    />
+                  </Checkbox>
+                </li>
+              )
+            })}
           </ul>
           {totalPages > 1 && (
             <Pagination className="mt-8" aria-label={galleryLabel + " pages"}>

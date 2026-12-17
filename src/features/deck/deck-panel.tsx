@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Download, Inbox, Printer, Trash2, X } from "lucide-react"
 import { z } from "zod"
 
@@ -56,6 +56,11 @@ type DeckPanelProps = {
 }
 
 export function DeckPanel({ catalogue, draft, hidden, onRemove, onClear }: DeckPanelProps) {
+  const [downloading, setDownloading] = useState(false)
+  const [downloadError, setDownloadError] = useState("")
+  const downloadRequest = useRef<AbortController>(null)
+  useEffect(() => () => downloadRequest.current?.abort(), [])
+
   const [confirming, setConfirming] = useState(false)
   const [printOpen, setPrintOpen] = useState(false)
   const printAfterClose = useRef(false)
@@ -119,6 +124,30 @@ export function DeckPanel({ catalogue, draft, hidden, onRemove, onClear }: DeckP
       target?.focus()
     }
   }, [confirming, draft.size])
+
+  async function handleDownload() {
+    if (catalogue.status !== "ready" || !draft.size || cardsById.size !== draft.size || downloadRequest.current) return
+
+    const controller = new AbortController()
+    downloadRequest.current = controller
+    setDownloading(true)
+    setDownloadError("")
+    try {
+      const { downloadDeck } = await import("./download-deck")
+      const cards = [...draft].flatMap((id) => {
+        const card = cardsById.get(id)
+        return card ? [{ name: card.name, url: cardAssetUrl(card.assets.print, catalogue.assetBase) }] : []
+      })
+      await downloadDeck(cards, controller.signal)
+    } catch (error) {
+      if (!controller.signal.aborted) setDownloadError(error instanceof Error ? error.message : "The deck could not be downloaded.")
+    } finally {
+      if (downloadRequest.current === controller) {
+        downloadRequest.current = null
+        if (!controller.signal.aborted) setDownloading(false)
+      }
+    }
+  }
 
   function returnToDeck() {
     restoreFocus.current = true
@@ -276,19 +305,22 @@ export function DeckPanel({ catalogue, draft, hidden, onRemove, onClear }: DeckP
                   <EmptyHeader>
                     <EmptyMedia variant="icon" className="text-primary"><Inbox aria-hidden="true" /></EmptyMedia>
                     <EmptyTitle>Your deck is empty</EmptyTitle>
-                    <EmptyDescription className="text-white/60">Select cards in the gallery and choose Send to Deck.</EmptyDescription>
+                    <EmptyDescription className="text-white/60">Select cards from the library, then choose Send to Deck.</EmptyDescription>
                   </EmptyHeader>
                 </Empty>
               </div>
             )}
+            {downloadError && <p role="alert" className="px-5 text-sm/5 text-red-300">{downloadError}</p>}
+            <p role="status" className="sr-only">{downloading ? "Preparing card downloads." : ""}</p>
             {draft.size > 0 && (
               <footer className="deck-panel-footer">
-                <Button type="button" variant="outline" className={`${secondaryDeckButtonClass} disabled:opacity-100`} disabled>
+                <Button type="button" variant="outline" className={secondaryDeckButtonClass}
+                  disabled={downloading || cardsById.size !== draft.size} onClick={() => void handleDownload()}>
                   <Download aria-hidden="true" />
-                  Download
+                  {downloading ? "Downloading…" : "Download"}
                 </Button>
                 <SheetClose asChild>
-                  <Button type="button" className="deck-panel-control flex-1" onClick={() => { printAfterClose.current = true }}>
+                  <Button type="button" className="deck-panel-control flex-1" disabled={downloading || cardsById.size !== draft.size} onClick={() => { printAfterClose.current = true }}>
                     <Printer aria-hidden="true" />
                     Print
                   </Button>

@@ -3,7 +3,8 @@ import { PanelLeft, Search, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
-import { filterCards, getCardFilters } from "@/features/catalogue/card-filters"
+import { AppliedFilters } from "@/features/catalogue/applied-filters"
+import { filterCards, getAppliedCardFilters, getCardFilters } from "@/features/catalogue/card-filters"
 import { CatalogueFilters } from "@/features/catalogue/catalogue-filters"
 import { categories, type Category } from "@/features/catalogue/categories"
 import { searchCards } from "@/features/catalogue/search-cards"
@@ -27,19 +28,23 @@ export function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
+  const [searchScope, setSearchScope] = useState<"category" | "all">("category")
   const [galleryQuery, setGalleryQuery] = useState("")
   const [categoryId, setCategoryId] = useState<Category["id"]>("spells")
   const [deckDraft, setDeckDraft] = useState<ReadonlySet<string>>(() => new Set())
   const [categoryFilters, setCategoryFilters] = useState<Partial<Record<Category["id"], ReadonlySet<string>>>>({})
   const preview = useRef<HTMLDivElement>(null)
+  const filterTrigger = useRef<HTMLButtonElement>(null)
   const searchTrigger = useRef<HTMLButtonElement>(null)
+  const mobileSearchInput = useRef<HTMLInputElement>(null)
   const desktopSearchInput = useRef<HTMLInputElement>(null)
   const restoreSearchFocus = useRef(false)
   const showMobileSearch = isNarrow && mobileSearchOpen
   const query = searchQuery.trim()
-  const searching = query.length > 0
+  const searching = searchScope === "all" && query.length > 0
   const showDesktopSidebar = !isNarrow && sidebarOpen && !searching
   const category = categories.find(({ id }) => id === categoryId)!
+  const searchLabel = searchScope === "all" ? "Search all cards" : "Search " + category.name.toLowerCase()
   const browsableCategories = new Set<Category["id"]>(["spells"])
   if (catalogue.status === "ready") {
     for (const card of catalogue.catalogue.cards) browsableCategories.add(card.category)
@@ -49,6 +54,8 @@ export function App() {
     browsableCategories,
     onSelect: (id: Category["id"]) => {
       setSearchQuery("")
+      setGalleryQuery("")
+      setSearchScope("category")
       setCategoryId(id)
     },
   }
@@ -57,10 +64,11 @@ export function App() {
     : [], [catalogue, categoryId])
   const filters = useMemo(() => getCardFilters(categoryId, cards), [categoryId, cards])
   const applied = categoryFilters[categoryId] ?? emptyFilters
+  const appliedChoices = useMemo(() => getAppliedCardFilters(filters, applied), [filters, applied])
   const filteredCards = useMemo(() => filterCards(cards, filters, applied), [cards, filters, applied])
   const searchResults = useMemo(() => catalogue.status === "ready" && galleryQuery
-    ? searchCards(catalogue.catalogue.cards, galleryQuery)
-    : [], [catalogue, galleryQuery])
+    ? searchCards(searchScope === "all" ? catalogue.catalogue.cards : filteredCards, galleryQuery)
+    : [], [catalogue, filteredCards, galleryQuery, searchScope])
   const hasFilters = !searching && filters.length > 0
 
   useEffect(() => {
@@ -98,6 +106,26 @@ export function App() {
     desktopSearchInput.current?.focus()
   }
 
+  function focusSearch() {
+    const target = isNarrow ? (showMobileSearch ? mobileSearchInput : searchTrigger) : desktopSearchInput
+    target.current?.focus({ preventScroll: true })
+  }
+
+  const scopePicker = (
+    <div role="radiogroup" aria-label="Search scope" data-scope={searchScope} className="spells-search-scope relative grid shrink-0 grid-cols-2 border border-input bg-background/70">
+      <span className="spells-search-scope-indicator" aria-hidden="true" />
+      {([{ value: "category", label: "This page", accessibleLabel: "This page" }, { value: "all", label: "All pages", accessibleLabel: "All pages" }] as const).map(({ value, label, accessibleLabel }) => (
+        <label key={value} className="relative cursor-pointer">
+          <input type="radio" name="search-scope" aria-label={accessibleLabel} value={value} checked={searchScope === value}
+            onChange={() => setSearchScope(value)} className="peer sr-only" />
+          <span className="spells-search-segment flex h-7 items-center justify-center px-2 text-xs font-medium whitespace-nowrap text-muted-foreground hover:text-foreground peer-checked:text-primary peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-2 peer-focus-visible:outline-ring">
+            {label}
+          </span>
+        </label>
+      ))}
+    </div>
+  )
+
   const sendToDeck = useCallback((cardIds: ReadonlySet<string>) => {
     setDeckDraft((current) => new Set([...current, ...cardIds]))
   }, [])
@@ -130,7 +158,10 @@ export function App() {
                 </Button>
               </div>
             )}
-            <h1 id="spells-heading" className={showMobileSearch ? "sr-only" : "text-xl/7 font-semibold md:truncate"}>{searching ? "Search results" : category.name}</h1>
+            <h1 id="spells-heading" className={showMobileSearch ? "sr-only" : "min-w-0 truncate text-xl/7 font-semibold"}>
+              {searching ? "All cards" : category.name}
+              {isNarrow && !showMobileSearch && query && <span className="block truncate text-xs/4 font-normal text-white/60">Results for “{query}”</span>}
+            </h1>
           </div>
           {isNarrow && !showMobileSearch && (
             <Button
@@ -147,9 +178,9 @@ export function App() {
           )}
           {showMobileSearch && (
             <InputGroup
-              className="spells-search col-span-full h-auto rounded-[10px] shadow-none"
+              className="spells-search col-span-full h-11 shadow-none"
               onKeyDown={(event) => {
-                if (event.nativeEvent.isComposing || (event.key !== "Escape" && event.key !== "Enter")) return
+                if (event.target !== mobileSearchInput.current || event.nativeEvent.isComposing || (event.key !== "Escape" && event.key !== "Enter")) return
                 event.preventDefault()
                 if (event.key === "Escape") setSearchQuery("")
                 closeMobileSearch()
@@ -160,15 +191,17 @@ export function App() {
               </InputGroupAddon>
               <InputGroupInput
                 type="text"
+                ref={mobileSearchInput}
                 inputMode="search"
                 enterKeyHint="search"
-                placeholder="Type to search..."
-                aria-label="Search cards"
+                placeholder={searchLabel + "\u2026"}
+                aria-label={searchLabel}
                 className="px-2 text-base"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 autoFocus
               />
+              {scopePicker}
               <Button
                 type="button"
                 variant="ghost"
@@ -185,12 +218,15 @@ export function App() {
             </InputGroup>
           )}
           {!isNarrow && (
-            <InputGroup className="spells-search h-8 rounded-[10px] shadow-none">
+            <InputGroup className="spells-search h-11 shadow-none">
+              <InputGroupAddon data-align="inline-start" className="order-first pl-2.5 pr-0 text-primary" aria-hidden="true">
+                <Search />
+              </InputGroupAddon>
               <InputGroupInput
                 ref={desktopSearchInput}
                 type="text"
-                placeholder="Type to search..."
-                aria-label="Search cards"
+                placeholder={searchLabel + "\u2026"}
+                aria-label={searchLabel}
                 className="px-2.5"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
@@ -201,15 +237,12 @@ export function App() {
                   }
                 }}
               />
-              {searchQuery ? (
+              {searchQuery && (
                 <Button type="button" variant="ghost" size="icon" aria-label="Clear search" className="spells-chrome-button size-[30px] shrink-0 text-primary" onClick={clearDesktopSearch}>
                   <X aria-hidden="true" />
                 </Button>
-              ) : (
-                <InputGroupAddon className="pr-2.5 text-primary" aria-hidden="true">
-                  <Search />
-                </InputGroupAddon>
               )}
+              {scopePicker}
             </InputGroup>
           )}
           <div className="spells-toolbar-actions">
@@ -220,6 +253,7 @@ export function App() {
                   category={category.name}
                   filters={filters}
                   applied={applied}
+                  triggerRef={filterTrigger}
                   onApply={(selection) => setCategoryFilters((current) => ({ ...current, [categoryId]: selection }))}
                 />
               </div>
@@ -242,8 +276,25 @@ export function App() {
           state={catalogue}
           category={category}
           visibleCards={galleryQuery ? searchResults : filteredCards}
-          filtered={applied.size > 0}
+          filtered={appliedChoices.length > 0}
+          filterSummary={hasFilters && (
+            <AppliedFilters
+              choices={appliedChoices}
+              onRemove={(key) => setCategoryFilters((current) => {
+                const next = new Set(current[categoryId])
+                next.delete(key)
+                return { ...current, [categoryId]: next }
+              })}
+              onClear={() => setCategoryFilters((current) => ({ ...current, [categoryId]: emptyFilters }))}
+              focusTrigger={() => showMobileSearch ? focusSearch() : filterTrigger.current?.focus({ preventScroll: true })}
+            />
+          )}
           searchQuery={galleryQuery}
+          searchAllCards={searchScope === "all"}
+          onSearchAllCards={() => {
+            setSearchScope("all")
+            focusSearch()
+          }}
           onSendToDeck={sendToDeck}
         />
       </div>
