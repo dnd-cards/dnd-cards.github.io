@@ -45,12 +45,55 @@ function range(raw: string) {
   return distance ? `${distance[1]} ft.` : raw.trim()
 }
 
+// Published decks have historically mixed book abbreviations, names, and casing.
+const sourceBookAliases = new Map<string, string>([
+  ["aag", "AAG"], ["astral adventurer's guide", "AAG"],
+  ["ai", "AI"], ["acquisitions inc.", "AI"], ["acquisitions incorporated", "AI"],
+  ["au", "AU"], ["arcana unleashed", "AU"],
+  ["bgg", "BGG"], ["bigby presents: glory of the giants", "BGG"],
+  ["bmt", "BMT"], ["the book of many things", "BMT"],
+  ["ddb", "DDB Drops"], ["drops", "DDB Drops"], ["ddb drops", "DDB Drops"], ["d&d beyond drops", "DDB Drops"],
+  ["dmg", "DMG"], ["dungeon master's guide", "DMG"],
+  ["dsotdq", "DSotDQ"], ["dragonlance: shadow of the dragon queen", "DSotDQ"],
+  ["efa", "EFA"], ["eberron: forge of the artificer", "EFA"],
+  ["egw", "EGW"], ["explorer's guide to wildemount", "EGW"],
+  ["frhof", "FRHoF"], ["forgotten realms: heroes of faerûn", "FRHoF"],
+  ["ftd", "FTD"], ["fizban's treasury of dragons", "FTD"],
+  ["ggr", "GGR"], ["guildmasters' guide to ravnica", "GGR"],
+  ["idrotf", "IDRotF"], ["icewind dale: rime of the frostmaiden", "IDRotF"],
+  ["lfl", "LFL"], ["lorwyn: first light", "LFL"],
+  ["llk", "LLK"], ["lost laboratory of kwalish", "LLK"],
+  ["locathah rising", "Locathah Rising"],
+  ["mot", "MOT"], ["mythic odysseys of theros", "MOT"],
+  ["mpmm", "MPMM"], ["mordenkainen presents: monsters of the multiverse", "MPMM"],
+  ["one grung above", "One Grung Above"],
+  ["phb", "PHB"], ["player's handbook", "PHB"],
+  ["rhw", "RHW"], ["ravenloft: the horrors within", "RHW"],
+  ["sato", "SatO"], ["sigil and the outlands", "SatO"],
+  ["scag", "SCAG"], ["sword coast adventurer's guide", "SCAG"],
+  ["scc", "SCC"], ["strixhaven", "SCC"], ["strixhaven: a curriculum of chaos", "SCC"],
+  ["tce", "TCE"], ["tasha's cauldron of everything", "TCE"],
+  ["wow", "WoW"], ["world of warcraft", "WoW"], ["d&d: world of warcraft", "WoW"],
+  ["xge", "XGE"], ["xanathar's guide to everything", "XGE"],
+])
+
+function canonicalSourceBook(card: Card, raw: string) {
+  const name = raw.trim().replace(/\s+/g, " ")
+  const key = name.toLowerCase().replace(/[‘’]/g, "'")
+  // The Spelljammer boxed set contains multiple books. This specific spell
+  // is sourced from Astral Adventurer's Guide, not from the other volumes.
+  if ((key === "sais" || key === "spelljammer: adventures in space") &&
+      card.name.toLowerCase() === "create spelljamming helm") return "AAG"
+  return sourceBookAliases.get(key) ?? name
+}
+
 const source: Facet = {
   id: "source", label: "Source book",
   values: (card) => {
     const result = sourceFields.safeParse(card.source)
     if (!result.success) return []
-    return [result.data.year ? `${result.data.book} ${result.data.year}` : result.data.book]
+    const book = canonicalSourceBook(card, result.data.book)
+    return [result.data.year ? `${book} ${result.data.year}` : book]
   },
 }
 

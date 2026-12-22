@@ -98,3 +98,37 @@ it("distinguishes actual Species Cards and Species Traits without guessing unkno
   expect(filterCards(cards, filters, new Set(["species-type:Species Trait", "source:PHB 2024"]))).toEqual([trait])
   expect(filterCards(cards, filters, new Set(["species-type:Species Trait", "species-type:Species Card"]))).toEqual([species, trait, later])
 })
+
+it("deduplicates source aliases and applies one selection to every matching card without merging editions", () => {
+  const entry = (book: string, year: number, name = book) => ({ ...fixture, name, source: { book, year } })
+  const cards = [
+    entry("PHB", 2024), entry("Player’s Handbook", 2024), entry("phb", 2014),
+    entry("FRHoF", 2025), entry("FRHOF", 2025),
+    entry("WoW", 2026), entry("WOW", 2026),
+    entry("SatO", 2023), entry("SATO", 2023),
+    entry("EGW", 2020), entry("Explorer's Guide to Wildemount", 2020),
+    entry("TCE", 2020), entry("Tasha's Cauldron of Everything", 2020),
+    entry("XGE", 2017), entry("Xanathar's Guide to Everything", 2017),
+    entry("GGR", 2018), entry("Guildmasters' Guide to Ravnica", 2018),
+    entry("AI", 2019), entry("Acquisitions Inc.", 2019),
+    entry("SCC", 2021), entry("Strixhaven", 2021),
+    entry("DDB", 2026), entry("DROPS", 2026), entry("DDB Drops", 2026),
+    entry("AAG", 2022), entry("SAiS", 2022, "Create Spelljamming Helm"),
+    entry("SAiS", 2022, "Other boxed-set material"),
+  ]
+  for (const { id } of categories) {
+    const filters = getCardFilters(id, cards)
+    const source = filters.find((filter) => filter.id === "source")!
+    expect(source.options).toEqual([
+      "AAG 2022", "AI 2019", "DDB Drops 2026", "EGW 2020", "FRHoF 2025",
+      "GGR 2018", "PHB 2014", "PHB 2024", "SAiS 2022", "SatO 2023",
+      "SCC 2021", "TCE 2020", "WoW 2026", "XGE 2017",
+    ].sort((a, b) => a.localeCompare(b, "en", { numeric: true })))
+    const selected = new Set([filterKey("source", "PHB 2024")])
+    expect(filterCards(cards, filters, selected)).toEqual(cards.slice(0, 2))
+    expect(getAppliedCardFilters(filters, selected)).toEqual([{ key: "source:PHB 2024", label: "Source book", option: "PHB 2024" }])
+    expect(filterCards(cards, filters, new Set(["source:PHB 2014"]))).toEqual([cards[2]])
+    expect(filterCards(cards, filters, new Set(["source:DDB Drops 2026"]))).toEqual(cards.slice(21, 24))
+    expect(filterCards(cards, filters, new Set(["source:AAG 2022"]))).toEqual(cards.slice(24, 26))
+  }
+})
